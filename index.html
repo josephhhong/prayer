@@ -164,15 +164,28 @@ footer { text-align: center; margin-top: 60px; color: var(--text-muted); font-si
     <label for="partSelect">어느 부(部)에 넣을까요?</label>
     <select id="partSelect"></select>
 
-    <label for="pasteArea">기도 제목 붙여넣기</label>
+    <label for="pasteArea">기도 제목 붙여넣기 (선택)</label>
     <textarea id="pasteArea" placeholder="예)
 68. [해외 거주 경험을 통한 자족의 행복] 어린 시절 아버지의 해외 발령 덕분에... 은혜를 감사합니다.
 
 이 값진 경험을 통해... 감사합니다."></textarea>
-    <div class="hint">번호는 자동으로 매겨지니 그대로 두셔도 됩니다. 형식: N. [제목] 요약 문장 → (빈 줄) → 구체적인 내용. 제목의 대괄호 [ ]는 꼭 있어야 인식됩니다.</div>
+    <div class="hint">여기에 붙여넣고 아래 "자동으로 채우기"를 누르면 제목/요약/내용 칸에 자동으로 나눠 넣어드려요. 인식이 안 되면 아래 칸에 직접 입력하시면 됩니다 — 어느 쪽이든 저장돼요.</div>
 
     <div class="btn-row">
-      <button onclick="addItemFromPaste()">추가하기</button>
+      <button type="button" class="cancel" onclick="autoFillFromPaste()">자동으로 채우기 ↓</button>
+    </div>
+
+    <label for="titleField">제목</label>
+    <input type="text" id="titleField" placeholder="예: 해외 거주 경험을 통한 자족의 행복">
+
+    <label for="summaryField">요약 문장</label>
+    <textarea id="summaryField" style="min-height:70px;" placeholder="한두 문장으로 된 요약"></textarea>
+
+    <label for="descField">구체적인 내용</label>
+    <textarea id="descField" style="min-height:140px;" placeholder="자세한 내용"></textarea>
+
+    <div class="btn-row">
+      <button onclick="addItemFromFields()">추가하기</button>
       <button class="cancel" onclick="toggleAddPanel()">취소</button>
     </div>
     <div class="status-msg" id="statusMsg"></div>
@@ -564,6 +577,10 @@ function toggleAddPanel() {
   const panel = document.getElementById('addPanel');
   panel.classList.toggle('open');
   if (panel.classList.contains('open')) {
+    document.getElementById('pasteArea').value = '';
+    document.getElementById('titleField').value = '';
+    document.getElementById('summaryField').value = '';
+    document.getElementById('descField').value = '';
     document.getElementById('pasteArea').focus();
   }
   document.getElementById('statusMsg').className = 'status-msg';
@@ -575,39 +592,77 @@ function showStatus(msg, isError) {
   el.className = 'status-msg ' + (isError ? 'err' : 'ok');
 }
 
+function cleanText(s) {
+  // normalize line endings and strip invisible characters mobile keyboards sometimes insert
+  return s.replace(/\r\n/g, '\n').replace(/[\u200B\u200C\u200D\uFEFF]/g, '');
+}
+
 function parsePaste(text) {
-  const trimmed = text.trim();
+  const trimmed = cleanText(text).trim();
   if (!trimmed) return null;
 
   const paragraphs = trimmed.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
   if (paragraphs.length === 0) return null;
 
   const firstPara = paragraphs[0];
-  const m = firstPara.match(/^(?:\d+\.\s*)?\[(.+?)\]\s*([\s\S]*)$/);
-  if (!m) return null;
+  // accept [ ], 【 】, 「 」,《 》, 〔 〕 as bracket styles, optional leading "N." or "N)"
+  const m = firstPara.match(/^\s*(?:\d+[.\)]\s*)?[\[\【「《〔]\s*(.+?)\s*[\]\】」》〕]\s*([\s\S]*)$/);
 
-  const title = m[1].trim();
-  let summary = m[2].trim();
-  let descParts = paragraphs.slice(1);
+  let title, summary, descParts;
 
-  if (!summary && descParts.length > 0) {
-    summary = descParts[0];
-    descParts = descParts.slice(1);
+  if (m) {
+    title = m[1].trim();
+    summary = m[2].trim();
+    descParts = paragraphs.slice(1);
+    if (!summary && descParts.length > 0) {
+      summary = descParts[0];
+      descParts = descParts.slice(1);
+    }
+  } else {
+    // fallback: no recognizable brackets — treat first line as title, rest as summary/desc
+    const lines = firstPara.split('\n').map(l => l.trim()).filter(Boolean);
+    if (lines.length === 0) return null;
+    title = lines[0].replace(/^\d+[.\)]\s*/, '').trim();
+    summary = lines.slice(1).join(' ').trim();
+    descParts = paragraphs.slice(1);
+    if (!summary && descParts.length > 0) {
+      summary = descParts[0];
+      descParts = descParts.slice(1);
+    }
   }
 
   const desc = descParts.join('\n\n').trim();
-
-  if (!title || !summary) return null;
+  if (!title) return null;
 
   return { title, summary, desc };
 }
 
-function addItemFromPaste() {
+function autoFillFromPaste() {
   const text = document.getElementById('pasteArea').value;
   const parsed = parsePaste(text);
 
   if (!parsed) {
-    showStatus('형식을 인식하지 못했어요. "[제목] 요약 문장" 다음 빈 줄, 그리고 구체적인 내용 순서로 다시 확인해 주세요.', true);
+    showStatus('자동 인식에 실패했어요. 아래 제목/요약/내용 칸에 직접 입력해 주세요 — 그래도 저장은 문제없이 됩니다.', true);
+    return;
+  }
+
+  document.getElementById('titleField').value = parsed.title;
+  document.getElementById('summaryField').value = parsed.summary;
+  document.getElementById('descField').value = parsed.desc;
+  showStatus('자동으로 채웠어요. 내용을 확인하시고 "추가하기"를 눌러주세요.', false);
+}
+
+function addItemFromFields() {
+  const title = document.getElementById('titleField').value.trim();
+  const summary = document.getElementById('summaryField').value.trim();
+  const desc = document.getElementById('descField').value.trim();
+
+  if (!title) {
+    showStatus('제목을 입력해 주세요.', true);
+    return;
+  }
+  if (!summary) {
+    showStatus('요약 문장을 입력해 주세요.', true);
     return;
   }
 
@@ -618,9 +673,9 @@ function addItemFromPaste() {
   items.push({
     _id: 'item_' + Date.now() + '_' + Math.floor(Math.random()*1000),
     part: part,
-    title: parsed.title,
-    summary: parsed.summary,
-    desc: parsed.desc
+    title: title,
+    summary: summary,
+    desc: desc
   });
 
   const success = saveItems(items);
@@ -630,6 +685,9 @@ function addItemFromPaste() {
   }
 
   document.getElementById('pasteArea').value = '';
+  document.getElementById('titleField').value = '';
+  document.getElementById('summaryField').value = '';
+  document.getElementById('descField').value = '';
   showStatus('추가되었습니다!', false);
   render();
 }

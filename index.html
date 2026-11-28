@@ -129,6 +129,7 @@ footer { text-align: center; margin-top: 60px; color: var(--text-muted); font-si
 #appContent { display: none; }
 .toolbar .lock-btn { background: #fff; color: var(--text-muted); border: 1px solid var(--border-color); }
 </style>
+<link rel="stylesheet" href="./design.css">
 </head>
 <body>
 
@@ -145,57 +146,93 @@ footer { text-align: center; margin-top: 60px; color: var(--text-muted); font-si
 
 <div id="appContent">
 <div class="container">
-  <header>
-    <h1>에벤에셀, 나의 하나님</h1>
-    <p>홍주성 성도 감사 기도 제목 노트</p>
+  <header class="hero">
+    <div class="hero-copy">
+      <p class="eyebrow">GRATITUDE JOURNAL · 나의 감사 기록</p>
+      <h1>에벤에셀, 나의 하나님</h1>
+      <p>일상에서 발견한 은혜를 기록하고, 시간이 지나 다시 꺼내 보는 공간</p>
+    </div>
+    <div class="hero-count"><strong id="totalCount">70</strong><span>개의 감사</span></div>
   </header>
 
-  <div class="toolbar">
-    <button onclick="toggleAddPanel()">+ 새 기도 제목 추가</button>
-    <button class="secondary" onclick="addCategory()">+ 새 대분류 추가</button>
-    <button class="secondary" onclick="copyAllAsText()">전체 텍스트 복사</button>
-    <button class="danger-outline" onclick="resetToOriginal()">원본(70개)으로 초기화</button>
-    <button class="lock-btn" onclick="lockNow()">🔒 잠그기</button>
-  </div>
+  <main class="workspace">
+    <aside class="sidebar" aria-label="분류 탐색">
+      <div class="sidebar-inner">
+        <div class="side-label">모아 보기</div>
+        <nav id="categoryNav"></nav>
+        <button class="side-add" type="button" onclick="addCategory()">+ 새 분류 만들기</button>
+      </div>
+    </aside>
+    <section class="main-column" aria-label="감사 기도 기록">
+      <div class="topbar">
+        <div>
+          <p class="section-kicker">나의 기록</p>
+          <h2 id="viewHeading">최근 기록</h2>
+        </div>
+        <button class="primary-btn" type="button" onclick="toggleAddPanel()">+ 새 기도 제목</button>
+      </div>
+      <div class="controls">
+        <div class="view-tabs" role="group" aria-label="보기 방식">
+          <button id="recentTab" type="button" onclick="setView('recent')">최근순</button>
+          <button id="categoryTab" type="button" onclick="setView('category')">분류별</button>
+        </div>
+        <label class="search-label" for="searchInput"><span class="sr-only">기도 제목 검색</span>
+          <input id="searchInput" type="search" placeholder="제목이나 내용을 검색" oninput="render()" autocomplete="off">
+        </label>
+      </div>
+      <p class="result-count" id="resultCount"></p>
 
-  <div class="add-panel" id="addPanel">
-    <h2>새 기도 제목 추가</h2>
+      <div class="add-panel" id="addPanel">
+        <div class="form-heading"><div><p class="section-kicker">새로운 감사</p><h2>오늘 기억하고 싶은 은혜</h2></div>
+          <button class="text-btn" type="button" onclick="toggleAddPanel()" aria-label="입력 닫기">닫기</button></div>
 
-    <label for="partSelect">어느 부(部)에 넣을까요?</label>
-    <select id="partSelect"></select>
+        <div class="form-grid">
+          <div><label for="partSelect">분류</label><select id="partSelect"></select></div>
+          <div><label for="dateField">기록일</label><input type="date" id="dateField"><p class="hint">오늘 날짜가 자동으로 들어가요. 이전 기록이면 바꿔도 돼요.</p></div>
+        </div>
 
-    <label for="pasteArea">기도 제목 붙여넣기 (선택)</label>
-    <textarea id="pasteArea" placeholder="예)
+        <label for="titleField">제목</label>
+        <input type="text" id="titleField" placeholder="무엇이 감사했나요?" maxlength="180">
+
+        <label for="summaryField">한 줄 감사</label>
+        <textarea id="summaryField" class="short-textarea" placeholder="가장 마음에 남는 문장을 적어 주세요."></textarea>
+
+        <label for="descField">자세한 이야기 <span class="optional">선택</span></label>
+        <textarea id="descField" placeholder="그날의 상황과 마음을 자유롭게 남겨 주세요."></textarea>
+
+        <details class="paste-helper"><summary>기존 글을 한 번에 붙여넣기</summary>
+          <label for="pasteArea">원문 붙여넣기</label>
+          <textarea id="pasteArea" placeholder="예)
 68. [해외 거주 경험을 통한 자족의 행복] 어린 시절 아버지의 해외 발령 덕분에... 은혜를 감사합니다.
 
 이 값진 경험을 통해... 감사합니다."></textarea>
-    <div class="hint">여기에 붙여넣고 아래 "자동으로 채우기"를 누르면 제목/요약/내용 칸에 자동으로 나눠 넣어드려요. 인식이 안 되면 아래 칸에 직접 입력하시면 됩니다 — 어느 쪽이든 저장돼요.</div>
+          <p class="hint">제목·요약·본문으로 나눈 뒤 확인하고 저장할 수 있어요.</p>
+          <button type="button" class="secondary-btn" onclick="autoFillFromPaste()">내용 채우기</button>
+        </details>
 
-    <div class="btn-row">
-      <button type="button" class="cancel" onclick="autoFillFromPaste()">자동으로 채우기 ↓</button>
-    </div>
+        <div class="form-actions">
+          <button class="primary-btn" type="button" onclick="addItemFromFields()">기록 저장</button>
+          <button class="secondary-btn" type="button" onclick="toggleAddPanel()">취소</button>
+        </div>
+        <div class="status-msg" id="statusMsg" role="status" aria-live="polite"></div>
+      </div>
 
-    <label for="titleField">제목</label>
-    <input type="text" id="titleField" placeholder="예: 해외 거주 경험을 통한 자족의 행복">
-
-    <label for="summaryField">요약 문장</label>
-    <textarea id="summaryField" style="min-height:70px;" placeholder="한두 문장으로 된 요약"></textarea>
-
-    <label for="descField">구체적인 내용</label>
-    <textarea id="descField" style="min-height:140px;" placeholder="자세한 내용"></textarea>
-
-    <div class="btn-row">
-      <button onclick="addItemFromFields()">추가하기</button>
-      <button class="cancel" onclick="toggleAddPanel()">취소</button>
-    </div>
-    <div class="status-msg" id="statusMsg"></div>
-  </div>
-
-  <div id="notesContainer"></div>
-
-  <footer>
-    <p>© 2026 나의 발자취, 오직 하나님의 은혜입니다.</p>
-  </footer>
+      <div id="notesContainer"></div>
+      <details class="utility"><summary>기록 관리</summary>
+        <p>추가하거나 수정한 기록은 이 브라우저에 저장돼요. 다른 기기로 옮기기 전에는 JSON 백업을 내려받아 복원해 주세요.</p>
+        <div class="utility-actions">
+          <button type="button" class="secondary-btn" onclick="copyAllAsText()">전체 텍스트 복사</button>
+          <button type="button" class="secondary-btn" onclick="downloadBackup()">JSON 백업</button>
+          <button type="button" class="secondary-btn" onclick="document.getElementById('backupFile').click()">백업 복원</button>
+          <input id="backupFile" type="file" accept="application/json,.json" hidden onchange="restoreBackup(this)">
+          <button type="button" class="secondary-btn" onclick="addCategory()">분류 추가</button>
+          <button type="button" class="secondary-btn" onclick="lockNow()">잠그기</button>
+          <button type="button" class="danger-outline" onclick="resetToOriginal()">기본 70개로 초기화</button>
+        </div>
+      </details>
+    </section>
+  </main>
+  <footer>나의 발자취, 오직 하나님의 은혜.</footer>
 </div>
 </div>
 
@@ -239,6 +276,7 @@ function addCategory() {
   }
   cats.push(trimmed);
   saveCategories(cats);
+  initPartSelect();
   render();
 }
 
@@ -261,6 +299,7 @@ function renameCategory(oldName) {
   items.forEach(it => { if (it.part === oldName) it.part = trimmed; });
   saveItems(items);
 
+  initPartSelect();
   render();
 }
 
@@ -274,13 +313,51 @@ function deleteCategory(name) {
   if (!confirm('"' + name + '" 대분류를 삭제할까요?')) return;
   const cats = loadCategories().filter(c => c !== name);
   saveCategories(cats);
+  initPartSelect();
   render();
 }
 
 const STORAGE_KEY = 'thanksNote_allItems_v2';
 let editingId = null;
+let activeView = 'recent';
+let activeCategory = 'all';
 const ACCESS_CODE = '9315';
 const REMEMBER_KEY = 'thanksNote_unlocked_v1';
+
+function todayLocal() {
+  const now = new Date();
+  return [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'),
+    String(now.getDate()).padStart(2, '0')].join('-');
+}
+
+function entryDate(item) {
+  if (Object.prototype.hasOwnProperty.call(item, 'createdAt') && !item.createdAt) return '';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(item.createdAt || '')) return item.createdAt;
+  if (/^\d{4}-\d{2}-\d{2}T/.test(item.createdAt || '')) return item.createdAt.slice(0, 10);
+  // Earlier user-added entries used the creation timestamp as part of their ID.
+  const timestamp = /^item_(\d{13})_/.exec(item._id || '')?.[1];
+  if (timestamp) {
+    const date = new Date(Number(timestamp));
+    if (!Number.isNaN(date.getTime())) return [date.getFullYear(),
+      String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
+  }
+  return '';
+}
+
+function dateLabel(item) {
+  const value = entryDate(item);
+  return value ? '기록일 ' + value.replace(/-/g, '.') : '기록일 미상';
+}
+
+function setView(view) {
+  activeView = view === 'category' ? 'category' : 'recent';
+  render();
+}
+
+function setCategory(name) {
+  activeCategory = name;
+  render();
+}
 
 function showApp() {
   document.getElementById('lockScreen').style.display = 'none';
@@ -361,71 +438,97 @@ function render() {
   const categories = loadCategories();
   const container = document.getElementById('notesContainer');
   container.innerHTML = '';
-
+  document.getElementById('totalCount').textContent = allItems.length;
+  document.getElementById('viewHeading').textContent = activeCategory !== 'all'
+    ? activeCategory.replace(/^\d+부\.\s*/, '') : activeView === 'recent' ? '최근 기록' : '분류별 기록';
+  for (const [id, selected] of [['recentTab', activeView === 'recent'], ['categoryTab', activeView === 'category']]) {
+    document.getElementById(id).classList.toggle('selected', selected);
+    document.getElementById(id).setAttribute('aria-pressed', String(selected));
+  }
+  const nav = document.getElementById('categoryNav');
+  nav.replaceChildren();
+  for (const part of ['all', ...categories]) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'nav-item' + (activeCategory === part ? ' selected' : '');
+    button.setAttribute('aria-pressed', String(activeCategory === part));
+    const label = document.createElement('span');
+    label.textContent = part === 'all' ? '전체 기록' : part.replace(/^\d+부\.\s*/, '');
+    const count = document.createElement('span');
+    count.className = 'nav-count';
+    count.textContent = part === 'all' ? allItems.length : allItems.filter(it => it.part === part).length;
+    button.append(label, count);
+    button.onclick = () => setCategory(part);
+    nav.appendChild(button);
+  }
+  const query = document.getElementById('searchInput').value.trim().toLocaleLowerCase();
+  const filtered = allItems.filter(item => (activeCategory === 'all' || item.part === activeCategory) &&
+    (!query || [item.title, item.summary, item.desc, item.part].some(value =>
+      String(value || '').toLocaleLowerCase().includes(query))));
+  document.getElementById('resultCount').textContent =
+    (query || activeCategory !== 'all' ? allItems.length + '개 중 ' : '') + filtered.length + '개의 기록';
+  if (!filtered.length) {
+    const empty = document.createElement('div');
+    empty.className = 'empty-state';
+    empty.textContent = query ? '일치하는 기록이 없어요. 다른 단어로 검색해 보세요.' :
+      '아직 기록이 없어요. 첫 번째 감사를 남겨 보세요.';
+    container.appendChild(empty);
+    return;
+  }
   let runningNum = 0;
-
-  categories.forEach(partName => {
-    const inPart = allItems.filter(it => it.part === partName);
-
-    container.appendChild(renderPartHeader(partName, inPart.length));
-
-    if (inPart.length === 0) {
-      const empty = document.createElement('div');
-      empty.style.cssText = 'color:#adb5bd; font-size:0.9rem; padding: 4px 4px 20px;';
-      empty.textContent = '아직 이 대분류에 담긴 기도 제목이 없어요.';
-      container.appendChild(empty);
+  function appendItems(items) {
+    items.forEach(item => {
+      runningNum++;
+      container.appendChild(editingId === item._id ? renderEditForm(runningNum, item)
+        : renderCard(runningNum, item, !item._id.startsWith('base_')));
+    });
+  }
+  if (activeView === 'category') {
+    for (const part of [...categories, ...new Set(filtered.map(it => it.part).filter(p => !categories.includes(p)))]) {
+      const inPart = filtered.filter(item => item.part === part);
+      if (!inPart.length) continue;
+      container.appendChild(renderPartHeader(part, inPart.length));
+      appendItems(inPart);
     }
-
-    inPart.forEach(it => {
-      runningNum++;
-      const isNew = !it._id.startsWith('base_');
-      if (editingId === it._id) {
-        container.appendChild(renderEditForm(runningNum, it));
-      } else {
-        container.appendChild(renderCard(runningNum, it, isNew));
-      }
-    });
-  });
-
-  // any items whose part somehow doesn't match a known category (safety net)
-  const knownParts = new Set(categories);
-  const orphan = allItems.filter(it => !knownParts.has(it.part));
-  if (orphan.length > 0) {
-    const partDiv = document.createElement('div');
-    partDiv.className = 'part-title';
-    partDiv.textContent = '[ 기타 ]';
-    container.appendChild(partDiv);
-    orphan.forEach(it => {
-      runningNum++;
-      if (editingId === it._id) {
-        container.appendChild(renderEditForm(runningNum, it));
-      } else {
-        container.appendChild(renderCard(runningNum, it, true));
-      }
-    });
+  } else {
+    const dated = filtered.filter(item => entryDate(item)).sort((a, b) =>
+      entryDate(b).localeCompare(entryDate(a)) || allItems.indexOf(b) - allItems.indexOf(a));
+    const undated = filtered.filter(item => !entryDate(item));
+    if (dated.length) {
+      container.appendChild(renderPartHeader('날짜가 있는 기록', dated.length, true));
+      appendItems(dated);
+    }
+    if (undated.length) {
+      container.appendChild(renderPartHeader('기록일 미상 · 기존 기록', undated.length, true));
+      appendItems(undated);
+    }
   }
 }
 
-function renderPartHeader(partName, count) {
+function renderPartHeader(partName, count, plain = false) {
   const wrap = document.createElement('div');
   wrap.className = 'part-title';
-  wrap.style.cssText = 'display:flex; align-items:center; justify-content:space-between; gap:10px;';
 
   const label = document.createElement('span');
-  label.textContent = '[ ' + partName + ' ]';
+  label.textContent = partName;
   wrap.appendChild(label);
+  const total = document.createElement('span');
+  total.className = 'part-count';
+  total.textContent = count + '개';
+  wrap.appendChild(total);
+  if (plain) return wrap;
 
   const controls = document.createElement('span');
-  controls.style.cssText = 'display:flex; gap:4px; flex-shrink:0;';
+  controls.className = 'part-actions';
 
   const renameBtn = document.createElement('button');
   renameBtn.textContent = '이름 수정';
-  renameBtn.style.cssText = 'background:rgba(255,255,255,0.15); color:#fff; border:1px solid rgba(255,255,255,0.4); border-radius:5px; padding:3px 8px; font-size:0.78rem; cursor:pointer;';
+  renameBtn.className = 'text-btn';
   renameBtn.onclick = () => renameCategory(partName);
 
   const delBtn = document.createElement('button');
   delBtn.textContent = '삭제';
-  delBtn.style.cssText = renameBtn.style.cssText;
+  delBtn.className = 'text-btn';
   delBtn.onclick = () => deleteCategory(partName);
 
   controls.appendChild(renameBtn);
@@ -444,11 +547,11 @@ function renderCard(num, item, isNew) {
 
   const numDiv = document.createElement('div');
   numDiv.className = 'item-number';
-  numDiv.textContent = num + '.';
+  numDiv.textContent = String(num).padStart(2, '0');
 
   const titleDiv = document.createElement('div');
   titleDiv.className = 'item-title';
-  titleDiv.textContent = '[' + item.title + ']';
+  titleDiv.textContent = item.title;
 
   const actions = document.createElement('div');
   actions.className = 'card-actions';
@@ -456,7 +559,10 @@ function renderCard(num, item, isNew) {
   const editBtn = document.createElement('button');
   editBtn.className = 'icon-btn';
   editBtn.textContent = '수정';
-  editBtn.onclick = () => { editingId = item._id; render(); };
+  editBtn.onclick = () => {
+    editingId = item._id; render();
+    document.querySelector('.edit-form input[type="text"]')?.focus();
+  };
 
   const delBtn = document.createElement('button');
   delBtn.className = 'icon-btn delete';
@@ -470,17 +576,33 @@ function renderCard(num, item, isNew) {
   header.appendChild(titleDiv);
   header.appendChild(actions);
 
+  const meta = document.createElement('div');
+  meta.className = 'item-meta';
+  const category = document.createElement('span');
+  category.textContent = item.part.replace(/^\d+부\.\s*/, '');
+  const date = document.createElement('time');
+  if (entryDate(item)) date.dateTime = entryDate(item);
+  date.textContent = dateLabel(item);
+  meta.append(category, date);
+
   const summaryDiv = document.createElement('div');
   summaryDiv.className = 'item-summary';
   summaryDiv.textContent = item.summary;
 
-  const descDiv = document.createElement('div');
-  descDiv.className = 'item-desc';
-  descDiv.textContent = item.desc;
-
+  card.appendChild(meta);
   card.appendChild(header);
   card.appendChild(summaryDiv);
-  card.appendChild(descDiv);
+  if (item.desc) {
+    const detail = document.createElement('details');
+    detail.className = 'item-detail';
+    const disclosure = document.createElement('summary');
+    disclosure.textContent = '자세한 이야기 읽기';
+    const descDiv = document.createElement('div');
+    descDiv.className = 'item-desc';
+    descDiv.textContent = item.desc;
+    detail.append(disclosure, descDiv);
+    card.appendChild(detail);
+  }
   return card;
 }
 
@@ -507,6 +629,14 @@ function renderEditForm(num, item) {
     partSel.appendChild(opt);
   });
   card.appendChild(partSel);
+
+  const dateLabelEl = document.createElement('label');
+  dateLabelEl.textContent = '기록일 · 원래 날짜를 모르면 비워두세요';
+  card.appendChild(dateLabelEl);
+  const dateInput = document.createElement('input');
+  dateInput.type = 'date';
+  dateInput.value = entryDate(item);
+  card.appendChild(dateInput);
 
   const titleLabel = document.createElement('label');
   titleLabel.textContent = '제목';
@@ -547,8 +677,9 @@ function renderEditForm(num, item) {
     const items = loadItems();
     const idx = items.findIndex(x => x._id === item._id);
     if (idx !== -1) {
-      items[idx] = { ...items[idx], part: partSel.value, title: newTitle, summary: newSummary, desc: newDesc };
-      saveItems(items);
+      items[idx] = { ...items[idx], part: partSel.value, title: newTitle, summary: newSummary,
+        desc: newDesc, createdAt: dateInput.value || '' };
+      if (!saveItems(items)) { alert('저장에 실패했어요. 브라우저 저장 공간을 확인해 주세요.'); return; }
     }
     editingId = null;
     render();
@@ -568,7 +699,7 @@ function renderEditForm(num, item) {
 function deleteItem(id) {
   if (!confirm('이 항목을 삭제할까요? 이 작업은 되돌릴 수 없습니다.')) return;
   const items = loadItems().filter(it => it._id !== id);
-  saveItems(items);
+  if (!saveItems(items)) { alert('삭제 내용을 저장하지 못했어요. 브라우저 저장 공간을 확인해 주세요.'); return; }
   if (editingId === id) editingId = null;
   render();
 }
@@ -581,7 +712,9 @@ function toggleAddPanel() {
     document.getElementById('titleField').value = '';
     document.getElementById('summaryField').value = '';
     document.getElementById('descField').value = '';
-    document.getElementById('pasteArea').focus();
+    document.getElementById('dateField').value = todayLocal();
+    document.getElementById('titleField').focus();
+    panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
   document.getElementById('statusMsg').className = 'status-msg';
 }
@@ -668,6 +801,7 @@ function addItemFromFields() {
 
   const partSelect = document.getElementById('partSelect');
   const part = partSelect.value;
+  const createdAt = document.getElementById('dateField').value || todayLocal();
 
   const items = loadItems();
   items.push({
@@ -675,7 +809,8 @@ function addItemFromFields() {
     part: part,
     title: title,
     summary: summary,
-    desc: desc
+    desc: desc,
+    createdAt: createdAt
   });
 
   const success = saveItems(items);
@@ -688,7 +823,8 @@ function addItemFromFields() {
   document.getElementById('titleField').value = '';
   document.getElementById('summaryField').value = '';
   document.getElementById('descField').value = '';
-  showStatus('추가되었습니다!', false);
+  document.getElementById('dateField').value = todayLocal();
+  showStatus('기록이 저장됐어요.', false);
   render();
 }
 
@@ -707,6 +843,7 @@ function copyAllAsText() {
       runningNum++;
       lines.push('');
       lines.push(runningNum + '. [' + it.title + '] ' + it.summary);
+      lines.push(dateLabel(it));
       lines.push('');
       lines.push(it.desc);
     });
@@ -726,8 +863,53 @@ function copyAllAsText() {
   });
 }
 
+function downloadBackup() {
+  const payload = { version: 1, exportedAt: new Date().toISOString(),
+    categories: loadCategories(), items: loadItems() };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = '감사기도-백업-' + todayLocal() + '.json';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+async function restoreBackup(input) {
+  try {
+    const file = input.files?.[0];
+    if (!file) return;
+    if (file.size > 10_000_000) throw new Error('10MB 이하의 JSON 파일을 선택해 주세요.');
+    const data = JSON.parse(await file.text());
+    if (!Array.isArray(data.items) || !Array.isArray(data.categories) || !data.categories.length ||
+      data.items.some(it => !it || typeof it._id !== 'string' || typeof it.title !== 'string' ||
+        typeof it.summary !== 'string' || typeof it.desc !== 'string' || typeof it.part !== 'string') ||
+      data.categories.some(name => typeof name !== 'string') ||
+      new Set(data.items.map(it => it._id)).size !== data.items.length)
+      throw new Error('이 프로그램의 백업 파일 형식을 확인해 주세요.');
+    if (!confirm('현재 브라우저의 기록을 백업 파일의 내용으로 교체할까요? 필요하면 먼저 JSON 백업을 저장해 주세요.')) return;
+    const priorItems = loadItems(), priorCategories = loadCategories();
+    if (!saveCategories(data.categories) || !saveItems(data.items)) {
+      saveCategories(priorCategories); saveItems(priorItems);
+      throw new Error('복원 내용을 저장하지 못했어요.');
+    }
+    editingId = null;
+    activeCategory = 'all';
+    initPartSelect();
+    render();
+    alert(data.items.length + '개의 기록을 복원했어요.');
+  } catch (error) {
+    alert(error.message || '복원에 실패했어요.');
+  } finally {
+    input.value = '';
+  }
+}
+
 function initPartSelect() {
   const sel = document.getElementById('partSelect');
+  const current = sel.value;
   const categories = loadCategories();
   sel.innerHTML = '';
   categories.forEach(p => {
@@ -736,7 +918,7 @@ function initPartSelect() {
     opt.textContent = p;
     sel.appendChild(opt);
   });
-  sel.value = categories[categories.length - 1];
+  sel.value = categories.includes(current) ? current : categories[categories.length - 1];
 }
 
 // app initialization now happens inside showApp() after unlock
@@ -744,3 +926,4 @@ function initPartSelect() {
 
 </body>
 </html>
+

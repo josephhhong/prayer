@@ -105,46 +105,11 @@ header p { color: var(--text-muted); font-size: 1.1rem; margin: 0; }
 
 footer { text-align: center; margin-top: 60px; color: var(--text-muted); font-size: 0.9rem; }
 
-#lockScreen {
-  position: fixed; inset: 0; background: var(--bg-color);
-  display: flex; align-items: center; justify-content: center; z-index: 1000;
-}
-.lock-box {
-  background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 12px;
-  padding: 40px 32px; width: 100%; max-width: 320px; text-align: center;
-  box-shadow: 0 4px 16px rgba(0,0,0,0.06);
-}
-.lock-box h2 { color: var(--primary-color); margin-top: 0; font-size: 1.3rem; }
-.lock-box p { color: var(--text-muted); font-size: 0.9rem; margin-bottom: 20px; }
-.lock-box input[type="password"] {
-  width: 100%; box-sizing: border-box; padding: 12px 14px; border: 1px solid var(--border-color);
-  border-radius: 8px; font-size: 1.3rem; text-align: center; letter-spacing: 4px; margin-bottom: 14px;
-}
-.lock-box button {
-  width: 100%; background: var(--primary-color); color: #fff; border: none;
-  padding: 12px; border-radius: 8px; font-size: 1rem; cursor: pointer; margin-bottom: 12px;
-}
-.lock-box .remember { font-size: 0.85rem; color: var(--text-muted); display:flex; align-items:center; justify-content:center; gap:6px; }
-.lock-error { color: var(--danger-color); font-size: 0.85rem; margin-top: -6px; margin-bottom: 10px; min-height: 1.1em; }
-#appContent { display: none; }
-.toolbar .lock-btn { background: #fff; color: var(--text-muted); border: 1px solid var(--border-color); }
 </style>
 <link rel="stylesheet" href="./design.css">
 </head>
 <body>
 
-<div id="lockScreen">
-  <div class="lock-box">
-    <h2>🔒 잠금 해제</h2>
-    <p>접근 코드를 입력해 주세요</p>
-    <input type="password" id="lockInput" inputmode="numeric" maxlength="10" placeholder="••••">
-    <div class="lock-error" id="lockError"></div>
-    <button onclick="tryUnlock()">확인</button>
-    <label class="remember"><input type="checkbox" id="rememberMe"> 이 브라우저에서 기억하기</label>
-  </div>
-</div>
-
-<div id="appContent">
 <div class="container">
   <header class="hero">
     <div class="hero-copy">
@@ -214,14 +179,12 @@ footer { text-align: center; margin-top: 60px; color: var(--text-muted); font-si
           <button type="button" class="secondary-btn" onclick="downloadBackup()">JSON 백업</button>
           <button type="button" class="secondary-btn" onclick="document.getElementById('backupFile').click()">백업 복원</button>
           <input id="backupFile" type="file" accept="application/json,.json" hidden onchange="restoreBackup(this)">
-          <button type="button" class="secondary-btn" onclick="lockNow()">잠그기</button>
           <button type="button" class="danger-outline" onclick="resetToOriginal()">기본 72개로 초기화</button>
         </div>
       </details>
     </section>
   </main>
   <footer>나의 발자취, 오직 하나님의 은혜.</footer>
-</div>
 </div>
 
 <script>
@@ -231,52 +194,10 @@ const GEMINI_MIGRATION_KEY = 'thanksNote_geminiEntries_v1';
 const INITIAL_UPLOAD_AT = '2026-07-31T09:16:09Z';
 const LATEST_BASE_UPLOAD_AT = '2026-11-28T09:30:48Z';
 let editingId = null;
-const ACCESS_CODE = '9315';
-const REMEMBER_KEY = 'thanksNote_unlocked_v1';
 const DRAFT_KEY = 'thanksNote_draft_v1';
 let draftLoaded = false;
 
-function showApp() {
-  document.getElementById('lockScreen').style.display = 'none';
-  document.getElementById('appContent').style.display = 'block';
-  render();
-}
-
-function tryUnlock() {
-  const input = document.getElementById('lockInput');
-  const errorEl = document.getElementById('lockError');
-  if (input.value === ACCESS_CODE) {
-    if (document.getElementById('rememberMe').checked) {
-      localStorage.setItem(REMEMBER_KEY, '1');
-    }
-    errorEl.textContent = '';
-    input.value = '';
-    showApp();
-  } else {
-    errorEl.textContent = '코드가 올바르지 않습니다.';
-    input.value = '';
-    input.focus();
-  }
-}
-
-function lockNow() {
-  localStorage.removeItem(REMEMBER_KEY);
-  document.getElementById('appContent').style.display = 'none';
-  document.getElementById('lockScreen').style.display = 'flex';
-  document.getElementById('lockInput').focus();
-}
-
-document.addEventListener('DOMContentLoaded', () => {
-  const lockInput = document.getElementById('lockInput');
-  lockInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') tryUnlock();
-  });
-  if (localStorage.getItem(REMEMBER_KEY) === '1') {
-    showApp();
-  } else {
-    lockInput.focus();
-  }
-});
+document.addEventListener('DOMContentLoaded', render);
 
 function loadItems() {
   try {
@@ -762,7 +683,6 @@ async function restoreBackup(input) {
   }
 }
 
-// app initialization now happens inside showApp() after unlock
 </script>
 
 </body>

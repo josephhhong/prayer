@@ -197,8 +197,12 @@ footer { text-align: center; margin-top: 60px; color: var(--text-muted); font-si
 
         <div class="form-actions">
           <button class="primary-btn" type="button" onclick="addItemFromFields()">기록 저장</button>
-          <button class="secondary-btn" type="button" onclick="toggleAddPanel()">취소</button>
+          <button class="secondary-btn" type="button" onclick="saveDraft()">임시저장</button>
+          <button class="secondary-btn" id="loadDraftBtn" type="button" onclick="loadDraft()" hidden>임시저장 불러오기</button>
+          <button class="text-btn" id="discardDraftBtn" type="button" onclick="discardDraft()" hidden>임시저장 삭제</button>
+          <button class="secondary-btn" type="button" onclick="toggleAddPanel()">닫기</button>
         </div>
+        <p class="draft-hint" id="draftHint" role="status" aria-live="polite"></p>
         <div class="status-msg" id="statusMsg" role="status" aria-live="polite"></div>
       </div>
 
@@ -229,6 +233,8 @@ const LATEST_BASE_UPLOAD_AT = '2026-11-28T09:30:48Z';
 let editingId = null;
 const ACCESS_CODE = '9315';
 const REMEMBER_KEY = 'thanksNote_unlocked_v1';
+const DRAFT_KEY = 'thanksNote_draft_v1';
+let draftLoaded = false;
 
 function showApp() {
   document.getElementById('lockScreen').style.display = 'none';
@@ -513,14 +519,85 @@ function deleteItem(id) {
   render();
 }
 
+function draftFields() {
+  return {
+    title: document.getElementById('titleField').value,
+    summary: document.getElementById('summaryField').value,
+    desc: document.getElementById('descField').value,
+    paste: document.getElementById('pasteArea').value
+  };
+}
+
+function readDraft() {
+  try {
+    const draft = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
+    return draft && ['title', 'summary', 'desc', 'paste'].every(key =>
+      typeof draft[key] === 'string') ? draft : null;
+  } catch (e) {
+    console.error('임시저장 글을 불러오는 중 오류:', e);
+    return null;
+  }
+}
+
+function updateDraftControls() {
+  const exists = !!readDraft();
+  document.getElementById('loadDraftBtn').hidden = !exists;
+  document.getElementById('discardDraftBtn').hidden = !exists;
+  document.getElementById('draftHint').textContent = exists
+    ? '임시저장된 글 1개가 있어요. 이 브라우저에서 이어 쓸 수 있어요.'
+    : '임시저장하면 이 브라우저에서 나중에 불러올 수 있어요.';
+}
+
+function saveDraft() {
+  const fields = draftFields();
+  if (!Object.values(fields).some(value => value.trim())) {
+    showStatus('임시저장할 내용을 먼저 입력해 주세요.', true);
+    return;
+  }
+  const previous = readDraft();
+  if (previous && !draftLoaded && ['title', 'summary', 'desc', 'paste'].some(key =>
+    previous[key] !== fields[key]) && !confirm('기존 임시저장 글을 현재 내용으로 덮어쓸까요?')) return;
+  try {
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(fields));
+    draftLoaded = true;
+    updateDraftControls();
+    showStatus('임시저장했어요. 나중에 불러와서 이어 쓸 수 있어요.', false);
+  } catch (e) {
+    console.error('임시저장 중 오류:', e);
+    showStatus('임시저장하지 못했어요. 브라우저 저장 공간을 확인해 주세요.', true);
+  }
+}
+
+function loadDraft() {
+  const draft = readDraft();
+  if (!draft) { updateDraftControls(); showStatus('불러올 임시저장 글이 없어요.', true); return; }
+  const current = draftFields();
+  if (Object.values(current).some(value => value.trim()) &&
+    ['title', 'summary', 'desc', 'paste'].some(key => current[key] !== draft[key]) &&
+    !confirm('현재 작성 중인 내용 대신 임시저장 글을 불러올까요?')) return;
+  for (const [key, id] of Object.entries({
+    title: 'titleField', summary: 'summaryField', desc: 'descField', paste: 'pasteArea'
+  })) document.getElementById(id).value = draft[key];
+  if (draft.paste) document.querySelector('.paste-helper').open = true;
+  draftLoaded = true;
+  document.getElementById('titleField').focus();
+  showStatus('임시저장 글을 불러왔어요.', false);
+}
+
+function discardDraft() {
+  if (!readDraft()) { updateDraftControls(); return; }
+  if (!confirm('임시저장한 글을 삭제할까요?')) return;
+  localStorage.removeItem(DRAFT_KEY);
+  draftLoaded = false;
+  updateDraftControls();
+  showStatus('임시저장 글을 삭제했어요. 현재 입력 중인 내용은 그대로 있어요.', false);
+}
+
 function toggleAddPanel() {
   const panel = document.getElementById('addPanel');
   panel.classList.toggle('open');
   if (panel.classList.contains('open')) {
-    document.getElementById('pasteArea').value = '';
-    document.getElementById('titleField').value = '';
-    document.getElementById('summaryField').value = '';
-    document.getElementById('descField').value = '';
+    updateDraftControls();
     document.getElementById('titleField').focus();
     panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
@@ -626,6 +703,9 @@ function addItemFromFields() {
   document.getElementById('titleField').value = '';
   document.getElementById('summaryField').value = '';
   document.getElementById('descField').value = '';
+  if (draftLoaded) localStorage.removeItem(DRAFT_KEY);
+  draftLoaded = false;
+  updateDraftControls();
   showStatus('기록이 저장됐어요.', false);
   render();
 }

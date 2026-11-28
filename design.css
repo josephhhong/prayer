@@ -110,7 +110,9 @@ summary:focus-visible { outline: 3px solid #b28b53; outline-offset: 3px; }
 .paste-helper summary { color: #385c4d; font-size: 14px; font-weight: 700; cursor: pointer; }
 .paste-helper textarea { min-height: 135px; }
 .paste-helper .secondary-btn { margin-top: 12px; }
-.form-actions { display: flex; gap: 10px; margin-top: 25px; }
+.form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 25px; }
+.form-actions [hidden] { display: none; }
+.draft-hint { margin: 10px 0 0; color: #66776f; font-size: 13px; line-height: 1.5; }
 .status-msg { padding: 12px 14px; font-size: 14px; border-radius: 8px; }
 .status-msg.ok { background: #eaf5eb; color: #23583c; }
 .status-msg.err { background: #fff0ee; color: #9e3a3a; }

@@ -130,13 +130,6 @@ summary:focus-visible { outline: 3px solid #b28b53; outline-offset: 3px; }
 .utility-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .utility-actions button { font-size: 14px; }
 footer { text-align: left; padding: 54px 0 36px; margin: 0; color: #89958f; font-size: 13px; }
-#lockScreen { background: #eef3ef; padding: 20px; }
-.lock-box { max-width: 390px; padding: 45px 36px; border: 1px solid #d9e4db; border-radius: 18px; box-shadow: 0 20px 60px rgba(31,70,49,.10); }
-.lock-box h2 { color: #254a3f; font-family: "Nanum Myeongjo", Georgia, serif; font-size: 1.6rem; }
-.lock-box p { font-size: 15px; }
-.lock-box input[type="password"] { font-size: 17px; }
-.lock-box button { background: #224c43; }
-.lock-box .remember { font-size: 14px; }
 @media (max-width: 900px) {
   .container { padding: 0 22px; }
   .workspace { grid-template-columns: 1fr; gap: 24px; }

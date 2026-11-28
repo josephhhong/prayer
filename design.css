@@ -36,6 +36,8 @@ summary:focus-visible { outline: 3px solid #b28b53; outline-offset: 3px; }
   font-size: clamp(2.25rem, 4.3vw, 3.5rem); font-weight: 700; letter-spacing: -.045em; line-height: 1.28;
 }
 .hero p:not(.eyebrow) { margin: 0; color: var(--text-muted); font-size: 16px; }
+.hero p.last-upload { margin-top: 17px; color: #71817a; font-size: 14px; line-height: 1.5; }
+.last-upload time { color: #24513f; font-weight: 750; font-variant-numeric: tabular-nums; }
 .hero-count { display: flex; flex-direction: column; align-items: flex-end; min-width: 110px; color: #667a70; line-height: 1.15; }
 .hero-count strong { font-family: Georgia, serif; color: #224c43; font-size: 3rem; font-weight: 500; }
 .hero-count span { margin-top: 7px; font-size: 14px; }
